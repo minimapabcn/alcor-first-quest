@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Alcor's First Quest — The Lost Cordovesitat</title>
+<style>
+:root{--bg:#0d0a1f;--panel:#1b1540;--line:#f2c14e;--ink:#fff6dd;--mut:#a99fd6;--hot:#ff5d73;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:14px/1.45 ui-monospace,"Courier New",monospace}
+button{font:inherit;font-weight:700;color:var(--ink);background:var(--panel);border:2px solid var(--line);box-shadow:0 3px 0 #000;padding:8px 12px;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #7ff;outline-offset:2px}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 #000}
+#app{height:100%;display:grid;grid-template:"hud" auto "stage" 1fr "pad" auto / 100%;gap:6px;padding-block:6px;padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px));max-width:760px;margin:0 auto}
+#hud{grid-area:hud;display:flex;align-items:center;gap:8px;min-width:0}
+#hud button{padding:4px 7px;white-space:nowrap}#hud #skip.sure{background:var(--hot)}
+#name{flex:1;min-width:0;font-size:12px;font-weight:700;color:var(--line);line-height:1.2}
+#frags{display:flex;gap:4px}
+#frags i{width:11px;height:11px;transform:rotate(45deg);border:2px solid var(--mut)}
+#frags i.on{background:#5ff5e0;border-color:#fff;box-shadow:0 0 8px #5ff5e0}
+#stage{grid-area:stage;position:relative;min-height:0;min-width:0;display:flex;align-items:center;justify-content:center}
+canvas#c{image-rendering:pixelated;background:#000;border:2px solid var(--line);touch-action:none}
+#pad{grid-area:pad;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:2px 10px 6px;touch-action:none}
+#dpad{width:138px;height:138px;position:relative;touch-action:none;flex:none}
+#dpad b{position:absolute;width:46px;height:46px;display:grid;place-items:center;background:var(--panel);border:2px solid var(--line);font-size:18px}
+#dpad b.on{background:var(--line);color:#000}
+#dpad .u{left:46px;top:0}#dpad .d{left:46px;bottom:0}#dpad .l{left:0;top:46px}#dpad .r{right:0;top:46px}
+#act{width:96px;height:96px;border-radius:50%;background:#6b1f4a;font-size:13px;flex:none;line-height:1.25;touch-action:none}
+#act.cool{filter:grayscale(1) brightness(.7)}
+#tip{flex:1;text-align:center;color:var(--mut);font-size:11px;min-width:0}
+#dlg{position:absolute;left:0;right:0;bottom:0;margin:auto;max-width:520px;background:rgba(20,14,52,.97);border:3px double var(--line);padding:10px;display:flex;gap:10px;cursor:pointer;z-index:3;min-height:96px}
+#dlg.top{bottom:auto;top:0}
+#face{width:48px;height:60px;image-rendering:pixelated;flex:none}
+#dlg div{min-width:0;flex:1}
+#who{color:var(--line);font-weight:700}
+#txt{white-space:pre-line}
+#more{text-align:right;color:var(--mut);font-size:11px}
+#over{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:10px;padding:14px;z-index:4;text-align:center;overflow:auto;pointer-events:none}
+#over>*{pointer-events:auto}
+#over.mid{justify-content:safe center}
+.card{background:rgba(20,14,52,.96);border:3px double var(--line);padding:18px 16px;max-width:420px;width:100%;display:flex;flex-direction:column;gap:12px;align-items:center}
+.card h2{font-size:18px;color:var(--line);text-wrap:balance}
+.card.bonus{border:4px solid #5ff5e0;box-shadow:0 0 24px #5ff5e0aa,inset 0 0 24px #ff5d7355;animation:pop .6s cubic-bezier(.2,1.6,.4,1)}
+.bonus h2{color:#5ff5e0;font-size:24px;letter-spacing:.08em}
+@keyframes pop{from{transform:scale(.2) rotate(-12deg)}}
+@media (orientation:landscape) and (max-height:620px){
+#app{max-width:none;grid-template:"hud hud hud" auto "l stage a" 1fr / 150px minmax(0,1fr) 108px}
+#pad{display:contents}
+#dpad{grid-area:l;align-self:center}#act{grid-area:a;align-self:center;justify-self:center}#tip{display:none}
+}
+@media (prefers-reduced-motion:reduce){.card.bonus{animation:none}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="app">
+ <header id="hud"><button id="home" aria-label="Menú d'inici">⌂</button><div id="name">ALCOR'S FIRST QUEST</div><div id="frags" aria-label="Fragments de Cordovesitat"><i></i><i></i><i></i></div><button id="snd" aria-label="So">♪ no</button><button id="skip" aria-label="Salta el nivell">⏭</button><button id="re" aria-label="Reinicia el nivell">↺</button></header>
+ <main id="stage"><canvas id="c" width="208" height="208"></canvas><div id="over"></div>
+  <div id="dlg" hidden role="dialog" aria-live="polite"><canvas id="face" width="16" height="20"></canvas><div><p id="who"></p><p id="txt"></p><p id="more">A ▸</p></div></div></main>
+ <div id="pad"><div id="dpad" aria-label="Creueta"><b class="u">▲</b><b class="l">◀</b><b class="r">▶</b><b class="d">▼</b></div><div id="tip">Fletxes per moure · Espai = A</div><button id="act">A</button></div>
+</div>
+<script>
+'use strict';
+/* ===== MOTOR: utilitats, font, sprites ===== */
+const $=s=>document.querySelector(s), cv=$('#c'), g=cv.getContext('2d'), T=16, W=208;
+const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)};
+const hash=(x,y)=>((x*73856093^y*19349663)>>>0)%100;
+const FONT={A:'111101111101101',B:'110101110101110',C:'011100100100011',D:'110101101101110',E:'111100110100111',F:'111100110100100',G:'011100101101011',H:'101101111101101',I:'111010010010111',J:'001001001101010',K:'101101110101101',L:'100100100100111',M:'1000111011101011000110001',N:'10011101101110011001',O:'010101101101010',P:'110101110100100',Q:'010101101111011',R:'110101110101101',S:'011100010001110',T:'111010010010010',U:'101101101101111',V:'101101101101010',W:'1000110001101011101110001',X:'101101010101101',Y:'101101010010010',Z:'111001010100111',0:'111101101101111',1:'010110010010111',2:'110001010100111',3:'110001010001110',4:'101101111001001',5:'111100110001110',6:'011100111101111',7:'111001010010010',8:'111101111101111',9:'111101111001110',"'":'010010000000000','.':'000000000000010',',':'000000000010100','!':'010010010000010','?':'110001010000010','-':'000000111000000',':':'000010000010000','/':'001001010100100',' ':'000000000000000'};
+const ACC={'À':['A',-1],'È':['E',-1],'É':['E',1],'Í':['I',1],'Ò':['O',-1],'Ó':['O',1],'Ú':['U',1]};
+function textW(s,z){let n=0;for(const ch of s){const k=ACC[ch]?ACC[ch][0]:ch;n+=((FONT[k]||FONT[' ']).length/5+1)*z}return n-z}
+function text(s,x,y,c,z=1,center=true){s=s.toUpperCase();if(center)x=Math.round(x-textW(s,z)/2);
+ for(const [dy,col] of [[1,'#000'],[0,c]]){let cx=x;for(const ch of s){const a=ACC[ch],f=FONT[a?a[0]:ch]||FONT[' '],w=f.length/5;
+  for(let i=0;i<f.length;i++)if(f[i]==='1')R(cx+i%w*z,y+dy+(i/w|0)*z,z,z,col);
+  if(a){R(cx+(a[1]<0?0:2)*z,y+dy-3*z,z,z,col);R(cx+z,y+dy-2*z,z,z,col)}cx+=(w+1)*z}}}
+/* Sprites de 16x20 dibuixats amb codi */
+const PAL={k:'#171026',s:'#f2c095',y:'#f5d35b',Y:'#c99a32',b:'#b9854a',j:'#6b6a32',J:'#4a4a22',w:'#f4efe0',p:'#3a4568',o:'#5a3a22',h:'#241722',H:'#4a2c3c',e:'#6a3b1e',n:'#1f2a6e',N:'#141b4a',g:'#f2c14e',c:'#2f6fe0',a:'#7ff5ff',m:'#6d5a8c',M:'#463760',r:'#ff5d73',G:'#6ee36e',l:'#b8c2cc',L:'#76808e',q:'#c8713a'};
+const SPR={
+alcorD:['......y.y.......','....yyyyyyy.....','...yyyyyyyyyy...','..yyyyYyyyyyy...','..yYssssssYyy...','..yssssssssYy...','..ssksssskss....','..sbssssssbs....','...bbbsrbbb.....','....bbbbbb......','...jjwwwwjj.....','..jjjjwwjjjj....','..jjjJwwJGjj....','..sjjJwwJjjs....','..s.jJwwJj.s....','....jjjjjj......','....pppppp......'],
+alcorU:['......y.y.......','....yyyyyyy.....','...yyyyyyyyyy...','..yyyyyyyyyyy...','..yyyYyyyYyyy...','..yyyyyyyyyyy...','..syyYyyyYys....','..syyyyyyyys....','...YyyYyyY......','....ssssss......','...jjjjjjjj.....','..jjjjjjjjjj....','..jjjjJJjjjj....','..sjjjJJjjjs....','..s.jjJJjj.s....','....jjjjjj......','....pppppp......'],
+alcorS:['......yy.y......','....yyyyyyyy....','...yyyyyyyyyy...','...yyyyyyYsss...','...yyyyYssss....','...yyyYssksss...','...YyyssssSss...','....yssssbbs....','.....ssbbbr.....','......bbbb......','....jjjwwj......','...jjjjJwj......','...jjjjJjj......','...jjjssjj......','....jjjjj.......','....jjjjj.......','.....pppp.......'],
+mizar:['................','.....hhhhhh.....','....hhhhhhhh....','...hhhhhhhhhh...','...hhhhhhhhhh...','...hhsssssshh...','...hsesssseshh..','...hsssssssshh..','...hhssrrsshh...','...hhhsssshhh...','..hhhnnggnnhhh..','..hhnnnnnnnnhh..','..hnnngnnnnnnh..','..s.nnnnnnnn.s..','....nnnnngnn....','...nnngnnnnnn...','...nnnnnnnnnn...','..nnnnnnnngnnn..','..gggggggggggg..','....oo....oo....'],
+cleo:['.......g........','.....ggggg......','....gcgcgcg.....','...cgcgcgcgc....','..gcghhhhhgcg...','..cghssssshgc...','..gcsessseschg..','..cgsssssssgc...','..gc.ssrrss.cg..','..cg..ssss..gc..','....gcgcgcgc....','...swwwwwwwws...','..sgwwwggwwwgs..','..s.wwwggwww.s..','....ggggggggg...','....wwwgcgww....','...wwwwgcgwww...','...wwwwgcgwww...','..wwwwwwwwwwww..','....gg....gg....'],
+murphy:['.........m......','........mm......','.......mmm......','......mmgm......','.....mmmmmm.....','...MMMMMMMMMM...','....LllllllL....','...LlGGllGGlL...','...LlGkllGklL...','...LllllllllL...','....LlkwkwlL....','.....LLLLLL.....','..g.mmMggMmm.g..','.gggmmgkkgmmggg.','..g.mmgkggmm.g..','....mmmggmmm....','...mmmmmmmmmm...','...MM.MM.MM.M...'],
+robot:['................','.......a........','.......L........','....llllll......','...llllllll.....','...lkaklakl.....','...llllllll.....','....LLLLLL......','...gcgcgcgc.....','..LllllllllL....','..L.llqlll.L....','..l.llllql.l....','..l.wwwwww.l....','....wwggww......','....LL..LL......','....LL..LL......','...LLL..LLL.....']
+};
+SPR.marcos=SPR.alcorD.map(row=>row.replace(/j/g,'n').replace(/J/g,'N').replace(/b/g,'s'));
+SPR.aurora=['................','.....mmmmm......','....mmmmmmm.....','...mmmmmmmmm....','...mmsssssmm....','...msssssssm....','...msesssesm....','...msssssssm....','....mssrsmm.....','.....ssss.......','...nnnnnnnn.....','..nnnnnnnnnn....','..snnnnnnnns....','..s.nnnnnn.s....','....nnnnnn......','....pppppp......','....pp..pp......','...oo....oo.....'];
+function sprite(n,x,y,{flip=false,frame=0,ctx=g}={}){const s=SPR[n];x=Math.round(x);y=Math.round(y);
+ for(let r=0;r<s.length;r++)for(let c=0;c<16;c++){const col=PAL[s[r][c]];if(col){ctx.fillStyle=col;ctx.fillRect(x+(flip?15-c:c),y+r,1,1)}}
+ if(n.startsWith('alcor')){const f=frame%4;ctx.fillStyle=PAL.p;const a=f===1?-1:0,b=f===3?-1:0;
+  ctx.fillRect(x+4,y+17,3,2+a);ctx.fillRect(x+8,y+17,3,2+b);ctx.fillStyle=PAL.o;ctx.fillRect(x+3,y+19+a,4,1);ctx.fillRect(x+8,y+19+b,4,1)}}
+/* La púa màgica i les fruites */
+function pick(x,y,z=1,glow=true){if(glow){g.globalAlpha=.25;R(x-7*z,y-7*z,14*z,14*z,'#5ff5e0');g.globalAlpha=1}
+ [[-4,10],[-5,10],[-5,10],[-4,8],[-4,8],[-3,6],[-2,4],[-2,4],[-1,2]].forEach(([a,w],i)=>{R(x+a*z,y+(i-4)*z,w*z,z,i<2?'#ffe9a0':'#f2a93b')});
+ R(x-2*z,y-2*z,z,3*z,'#fff');R(x,y-z,2*z,2*z,'#4fd66a')}
+const disc=(x,y,r,c)=>{for(let j=-r;j<=r;j++){const w=Math.round(Math.sqrt(r*r-j*j+r*.6));R(x-w,y+j,w*2+1,1,c)}};
+const FRUITS={síndria(x,y){for(let j=0;j<7;j++){const w=7-j;R(x-w,y-3+j,w*2,1,j>4?'#2f9e44':j===4?'#d8f5a2':'#ff4d6d')}R(x-3,y-2,1,2,'#221');R(x+2,y-2,1,2,'#221');R(x,y,1,1,'#221')},
+ plàtan(x,y){[[3,-6,2],[3,-4,3],[2,-2,4],[1,0,5],[-2,2,7],[-5,4,8]].forEach(([a,b,w])=>R(x+a,y+b,w-1,2,'#ffe03b'));R(x+3,y-7,2,2,'#6b4a1b')},
+ kiwi(x,y){disc(x,y,6,'#8a5a2b');disc(x,y,4,'#9be15d');disc(x,y,1,'#f4ffd6');[[-3,0],[3,0],[0,-3],[0,3],[-2,-2],[2,2]].forEach(([a,b])=>R(x+a,y+b,1,1,'#222'))},
+ cireres(x,y){R(x,y-6,1,3,'#3b7d2a');R(x-3,y-3,1,3,'#3b7d2a');R(x+3,y-3,1,3,'#3b7d2a');R(x-2,y-4,5,1,'#3b7d2a');disc(x-3,y+2,3,'#e0213f');disc(x+3,y+2,3,'#e0213f');R(x-4,y,1,1,'#fff');R(x+2,y,1,1,'#fff')},
+ raïm(x,y){R(x,y-7,1,3,'#3b7d2a');[[-4,-2],[0,-2],[4,-2],[-2,1],[2,1],[0,4]].forEach(([a,b])=>{disc(x+a,y+b,2,'#9b5de5');R(x+a-1,y+b-1,1,1,'#e2c6ff')})},
+ taronja(x,y){disc(x,y,5,'#ff9f1c');R(x,y-6,2,2,'#3b7d2a');R(x-2,y-2,1,1,'#fff')},
+ poma(x,y){disc(x,y,5,'#e5383b');R(x,y-7,1,3,'#532');R(x+1,y-7,3,2,'#3b7d2a')}};
+function star(x,y,r,c){R(x-r,y,r*2+1,1,c);R(x,y-r,1,r*2+1,c);R(x-1,y-1,3,3,'#fff')}
+function portal(x,y,r,t,c1='#5ff5e0',c2='#b06bff'){for(let i=0;i<70;i++){const a=i*.42+t*3,d=(i%14)/14*r+2;R(x+Math.cos(a+d*.2)*d,y+Math.sin(a+d*.2)*d*1.2,2,2,i%2?c1:c2)}}
+/* So (opcional, generat al navegador) */
+let ac=null,sound=false;
+function beep(f,d=.08,type='square',when=0){if(!sound)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),v=ac.createGain(),t=ac.currentTime+when;o.type=type;o.frequency.value=f;v.gain.setValueAtTime(.05,t);v.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(v).connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}}
+const jingle=ns=>ns.forEach((f,i)=>beep(f,.16,'square',i*.11));
+/* ===== NIVELLS =====
+   Per afegir aventures: afegeix un objecte a LEVELS amb
+   {id,title,map,intro,init(S),update(S,dt),enter(S,x,y),draw(S,t),after}
+   El progrés es desa per id, i la URL no canvia mai. */
+const solidAt=(S,x,y)=>{const c=(S.map[y]||'')[x];if(c===undefined)return true;if(S.def.solid){const r=S.def.solid(S,x,y,c);if(r!==undefined)return r}return c==='#'};
+const patrol=(x1,y1,x2,y2,speed,kind='glitch',off=0)=>({x1,y1,x2,y2,speed,kind,p:off,x:x1*T+8,y:y1*T+8});
+function movePatrols(S,dt){for(const h of S.haz){if(h.kind==='shot'){h.x+=h.vx*dt;h.y+=h.vy*dt;continue}
+ const len=Math.hypot(h.x2-h.x1,h.y2-h.y1)*T;h.p=(h.p+dt*h.speed/len)%2;const k=h.p<1?h.p:2-h.p;h.x=(h.x1+(h.x2-h.x1)*k)*T+8;h.y=(h.y1+(h.y2-h.y1)*k)*T+8}
+ S.haz=S.haz.filter(h=>h.x>-8&&h.x<216&&h.y>-8&&h.y<216)}
+function drawHaz(S,t){const tt=S.freeze>0?0:t;for(const h of S.haz){const x=h.x,y=h.y;
+ if(h.kind==='gear'){for(let i=0;i<8;i++){const a=i*Math.PI/4+tt*3;R(x+Math.cos(a)*6-1,y+Math.sin(a)*6-1,3,3,'#c9a25a')}disc(x,y,5,'#c9a25a');disc(x,y,2,'#2a1840')}
+ else{const j=tt*18|0;for(let i=0;i<9;i++)R(x-6+hash(i,j)%11,y-6+hash(j,i)%11,3,2,['#ff3df2','#3dfcff','#fff'][i%3]);R(x-3,y-3,6,6,'#2b0f3f');R(x-2,y-1,1,2,'#fff');R(x+1,y-1,1,2,'#fff')}
+ if(S.freeze>0){g.globalAlpha=.45;R(x-7,y-7,14,14,'#9fe8ff');g.globalAlpha=1}}}
+const each=(S,f)=>S.map.forEach((row,y)=>[...row].forEach((c,x)=>f(c,x,y,x*T,y*T)));
+
+const LEVELS=[
+/* ---------- 1 ---------- */
+{id:'fruita',title:'RECORDA LA FRUITA',sub:'Nivell 1 · El bosc dels records sucosos',
+ goal:'Recull les 5 fruites i evita les interferències.',
+ map:['#############',
+      '#S..#...#..F#',
+      '#.#.#.#.#.#.#',
+      '#.#...#...#.#',
+      '#.#####.###.#',
+      '#F....#...#.#',
+      '###.#.....#.#',
+      '#...s.#.#...#',
+      '#.###.#.###.#',
+      '#.#F..#...#.#',
+      '#.#.#####.#.#',
+      '#...#F....#F#',
+      '#############'],
+ intro:[['Alcor','Un bosc amb bolets que fan llum i fruita per tot arreu. «Recorda la fruita»... Missatge rebut, Mizar.'],['Púa','*bzzz* Detecto 5 fruites carregades de Cordovesitat. I unes interferències amb molt males maneres.']],
+ init(S){const names=['síndria','plàtan','kiwi','cireres','raïm'];S.fruits=[];each(S,(c,x,y)=>{if(c==='F')S.fruits.push({x,y,n:names[S.fruits.length]})});
+  S.haz=[patrol(11,2,11,6,30),patrol(5,6,9,6,28,'glitch',.6),patrol(1,7,1,10,26)];S.secret=false},
+ solid(S,x,y,c){if(c==='s')return false},
+ enter(S,x,y){const f=S.fruits.find(f=>!f.got&&f.x===x&&f.y===y);
+  if(f){f.got=true;jingle([660,880]);const n=S.fruits.filter(f=>f.got).length;toast(f.n.toUpperCase()+'  '+n+'/5');
+   if(n===5)say([['Púa','Cinc fruites, cinc vitamines, un fragment! S\'ha obert un portal al mig del bosc.']],()=>win(S,6,6))}
+  if(S.map[y][x]==='s'&&!S.secret){S.secret=true;say([['Nota','Camí secret! «Si has trobat això, explores més bé del que jo llegeixo les instruccions.» — M.']])}},
+ draw(S,t){each(S,(c,x,y,px,py)=>{R(px,py,T,T,(x+y)%2?'#173d35':'#1a443a');if(hash(x,y)<30)R(px+hash(y,x)%13,py+hash(x+3,y)%13,1,2,'#4f9a5a');
+   if(c==='#'||c==='s'){R(px+6,py+10,4,6,'#5b3a29');disc(px+8,py+6,7,hash(x,y)%2?'#1f7a4d':'#2b9160');R(px+3,py+2,4,2,'#57c27a');
+    if(hash(x,y)%4===0){const k=['taronja','poma'][hash(y,x)%2];disc(px+5+hash(x,y)%6,py+7,2,k==='poma'?'#e5383b':'#ff9f1c')}
+    if(hash(x+7,y)%6===0){R(px+10,py+12,2,4,'#e8dcc0');R(px+8,py+10,6,3,'#ff6bd6');R(px+10,py+10,1,1,'#fff')}
+    if(c==='s')R(px+7,py+13,2,3,'#173d35')}});
+  for(let i=0;i<14;i++)if(Math.sin(t*2+i)>.3)R((i*67+t*5)%208,(i*41)%208+Math.sin(t+i)*4,1,1,'#fff7a8');
+  for(const f of S.fruits)if(!f.got){const y=f.y*T+8+Math.sin(t*3+f.x)*1.5;g.globalAlpha=.2;disc(f.x*T+8,y,8,'#fff7a8');g.globalAlpha=1;FRUITS[f.n](f.x*T+8,y)}}},
+/* ---------- 2 ---------- */
+{id:'castell',title:"MIZAR'S CASTLE",sub:'Nivell 2 · Un dia tranquil al castell de Mizar',
+ goal:'Resol les urgències de Mizar: bebè, Neo, ETL i mare. En aquest ordre!',
+ map:['#############',
+      '#....#.#....#',
+      '#....#.#....#',
+      '#....#D#....#',
+      '##.###.###.##',
+      '#...........#',
+      '#...........#',
+      '#...........#',
+      '##.###.###.##',
+      '#....#.#....#',
+      '#....#......#',
+      '#....#S#....#',
+      '#############'],
+ intro:[['Alcor','El castell de Mizar! Una mica de pau, per fi.'],
+ ['Mizar','Alcor! Menys mal que has vingut. En Neo es fa pipí, el petit plora, ha petat una ETL i la meva mare m’està metrallant a WhatsApp. TOT ALHORA.'],
+ ['Púa','Quatre missions pendents. Primer el bebè; després, treu en Neo a passejar amb el petit. Tot seguit, l’ETL i, al final, truca a la mare.'],
+ ['Alcor','D’acord. Mode SUPER ALCOR ON!']],
+ init(S){S.haz=[];S.key=false;S.hasKey=false;S.open=false;S.believe=false;
+  S.tasks=[
+   {n:'BEBÈ',steps:[{x:9,y:2,k:'bottle',label:'BIBERÓ',msg:[['Alcor','Biberó preparat. On és el petit?']]},{x:11,y:2,k:'baby',label:'BEBÈ',msg:[['Bebè','UAAAAAA! ... *glup glup* ...'],['Alcor','Silenci! Petit, al portanadons: ara ens toca treure en Neo!']]}]},
+   {n:'NEO',steps:[{x:1,y:2,k:'leash',label:'CORRETJA',msg:[['Alcor','Corretja localitzada. Ara, en Neo!']]},{x:3,y:2,k:'dog',label:'NEO',msg:[['Neo','BUB! BUB!'],['Alcor','Tranquil, company. El petit i jo et portem al jardí, RÀPID!']]},{x:1,y:6,k:'garden',label:'JARDÍ',msg:[['Neo','...'],['Alcor','Missió pipí superada. En Neo està content i el petit, ben tranquil. Deixem-lo amb Mizar i anem a salvar l’ETL!']]}]},
+   {n:'ETL',steps:[{x:1,y:9,k:'mail',label:'EMAILS',msg:[['Safata d’entrada','47 correus nous: «No funciona», «És urgent», «Ho necessitem per ahir».'],['Alcor','A veure els logs... Carrega ETL fallida.']]},{x:3,y:9,k:'server',label:'ETL',msg:[['ETL','ERROR: connexió perduda.'],['Alcor','Reinicio la connexió i reexecuto la càrrega...']]},{x:3,y:11,k:'check',label:'VALIDA',msg:[['ETL','SUCCESS. Dades carregades. Validació OK.'],['Alcor','Ni un sol correu de queixa més. Bé, almenys durant els pròxims cinc minuts.']]}]},
+   {n:'MARE',steps:[{x:9,y:10,k:'phone',label:'WHATSAPP',msg:[['WhatsApp','23 missatges nous. «Cristina???», «Em pots trucar?», «Ja ho has llegit?»'],['Alcor','Això no es resol amb un emoji. Cal trucar-li.']]},{x:11,y:10,k:'call',label:'TRUCA',msg:[['Alcor','Hola! Ara et truquem amb calma, que tot està bé.'],['Mare de Mizar','Ai, gràcies, carinyo.'],['Alcor','Missió trucada completada.']]}]}
+  ].map(task=>({...task,step:0}))},
+ solid(S,x,y,c){if(c==='D')return !S.open},
+ update(S){const p={x:S.p.x/T|0,y:S.p.y/T|0};
+  if(!S.believe&&p.x===1&&p.y===10&&S.dir==='l'&&S.moving){S.believe=true;jingle([523,659,784,1046]);say([['Cartell secret','Darrere el tapís hi ha un cartell:  ★ BELIEVE ★'],['Alcor','Me’l guardo per als dies de molta reunió.']])}
+  if(!S.open&&S.hasKey&&p.x===6&&p.y===4){S.open=true;jingle([392,523,659]);say([['Porta','*CLONC* La clau encaixa. La porta s’obre amb un grinyol molt dramàtic.']])}},
+ enter(S,x,y){
+  if(S.key&&!S.hasKey&&x===6&&y===6){S.hasKey=true;jingle([784,988]);say([['Alcor','La clau del castell! Cap a la porta del nord.']]);return}
+  if(S.open&&x===6&&y===2){win(S,6,1);return}
+  for(const task of S.tasks){
+   const at=task.steps.findIndex(a=>a.x===x&&a.y===y);
+   if(at<0||at<task.step)continue;
+   const next=S.tasks.find(t=>t.step<t.steps.length);
+   if(task!==next){toast('PRIMER: '+next.n);return}
+   if(at!==task.step){toast('PRIMER: '+task.steps[task.step].label);return}
+   const item=task.steps[task.step++],done=task.step===task.steps.length;
+   beep(440+task.step*120,.15);
+   const count=S.tasks.filter(t=>t.step===t.steps.length).length;
+   if(done){jingle([523,659,784]);toast(task.n+' OK  '+count+'/4')}
+   say(item.msg,()=>{if(count===4&&!S.key){S.key=true;jingle([523,659,784,1046]);say([['Mizar','Ho has brodat, Alcor!'],['Púa','4/4 urgències resoltes. Fragment localitzat! Recull la clau al centre del castell.']])}});
+   return;
+  }
+ },
+ draw(S,t){each(S,(c,x,y,px,py)=>{if(c==='#'){R(px,py,T,T,'#565078');R(px,py+7,T,1,'#353055');R(px,py+15,T,1,'#353055');R(px+(y%2?4:11),py,1,7,'#353055');R(px+(y%2?11:4),py+8,1,7,'#353055')}
+   else{let col=x<5&&y<4?'#314943':x>7&&y<4?'#50354c':x<5&&y>8?'#263c53':x>7&&y>8?'#3e3654':'#312a48';R(px,py,T,T,col);if((x+y)%2){g.globalAlpha=.13;R(px,py,T,T,'#000');g.globalAlpha=1}}
+   if(c==='D'&&!S.open){R(px+1,py,14,16,'#7a4a24');R(px+4,py,1,16,'#4d2d15');R(px+10,py,1,16,'#4d2d15');R(px+6,py+7,4,5,'#f2c14e');R(px+7,py+9,2,2,'#222')}});
+  for(const [x,y] of [[1,4],[4,4],[8,4],[11,4],[0,6],[12,6]]){const px=x*T+8,py=y*T+6;R(px-1,py,2,7,'#7a4a24');disc(px,py-2,2+((t*9+x)%2|0),'#ff8c1a');R(px,py-2,1,2,'#ffe66b')}
+  for(const [x,y] of [[5,0],[7,0],[12,2],[0,2]]){R(x*T+5,y*T+4,6,10,'#0b1650');R(x*T+7,y*T+7,1,1,'#fff')}
+  const labels=[['NEO',48,6],['BEBÈ',160,6],['ETL',48,134],['MARE',160,134]];
+  const next=S.tasks.find(t=>t.step<t.steps.length);
+  labels.forEach(([label,x,y])=>{const task=S.tasks.find(t=>t.n===label),done=task.step===task.steps.length;const w=textW(label,1)+12;R(x-w/2,y-2,w,9,'#171026');text(label,x,y,done?'#5ff5a0':task===next?'#ffe66b':'#9c91ad');R(x+w/2-5,y+1,3,3,done?'#5ff5a0':task===next?'#ff5d73':'#6c6481')});
+  for(const task of S.tasks)for(let i=0;i<task.steps.length;i++){const a=task.steps[i],x=a.x*T+8,y=a.y*T+8,done=i<task.step,active=task===next&&i===task.step;
+   if(done){R(x-6,y-6,12,12,'#24493e');R(x-4,y,2,2,'#5ff5a0');R(x-2,y+2,2,2,'#5ff5a0');R(x,y,2,2,'#5ff5a0');R(x+2,y-2,2,2,'#5ff5a0');continue}
+   R(x-7,y-7,14,14,active?(Math.sin(t*5)>.15?'#f2c14e':'#8b84b0'):'#5a5272');R(x-6,y-6,12,12,'#171026');
+   castleIcon(a.k,x,y,t,active);
+   if(active){const w=textW(a.label,1)+4;R(x-w/2,y+8,w,8,'#171026');text(a.label,x,y+9,'#fff6dd')}
+  }
+  // Neo accompanies Alcor once the leash is on.
+  if(S.tasks[1].step===2&&!S.won){const dx=S.dir==='l'?10:S.dir==='r'?-10:0,dy=S.dir==='u'?10:S.dir==='d'?-10:0;castleIcon('dog',S.p.x+dx,S.p.y+dy,t,true)}
+  sprite('mizar',6*T,5*T-6+Math.sin(t*2)*.5);
+  const done=S.tasks.filter(a=>a.step===a.steps.length).length;
+  R(84,4,40,9,'#171026');text(done+'/4',104,6,done===4?'#5ff5a0':'#ffe66b');
+  R(0,10*T,16,16,'#8c1f3f');R(3,10*T+2,10,12,'#c73a5c');star(8,10*T+8,3,'#f2c14e');
+  if(S.believe)text('BELIEVE',40,11*T+6,'#ffe66b');
+  if(S.key&&!S.hasKey){const y=6*T+8+Math.sin(t*4)*2;disc(100,y,3,'#ffd23f');disc(100,y,1,'#312a48');R(103,y,8,2,'#ffd23f');R(108,y+2,2,3,'#ffd23f')}
+  if(S.open&&!S.won)fragment(6*T+8,T+8,t)}},
+/* ---------- 3 ---------- */
+{id:'egipte',title:'THE AI REVOLUTION',sub:'Nivell 3 · Egipte, any 3000 abans i després de Crist',
+ goal:'Activa els quatre interruptors en ordre. A atura el temps.',
+ map:['#############',
+      '#...........#',
+      '#...........#',
+      '#..#.....#..#',
+      '#...........#',
+      '#.....#.....#',
+      '#....###....#',
+      '#.....#.....#',
+      '#...........#',
+      '#..#.....#..#',
+      '#...........#',
+      '#.....S.....#',
+      '#############'],
+ intro:[['Cleo-Mizar','Alcor! Benvingut al meu humil imperi. Tinc un exèrcit d\'agents robòtics i cap d\'ells fa el que li demano.'],['Agent 1','He regat la piràmide. Tres vegades. Creix molt poc.'],['Agent 2','He convocat una reunió per decidir quan fem la reunió. Productivitat: 200%.'],['Cleo-Mizar','Han gastat quatre milions de tokens per portar-me UN raïm. Cal reprogramar-los, i en ordre: que ESCOLTIN, que PLANIFIQUIN, que EXECUTIN i al final que REVISIN.'],['Cleo-Mizar','Té: un gra de sorra del meu rellotge. Prem A (o Espai) i les interferències s\'aturaran uns segons. No facis servir el poder per allargar la migdiada.']],
+ power:true,
+ init(S){S.haz=[patrol(1,4,11,4,36),patrol(11,8,1,8,36,'glitch',.5),patrol(4,10,8,10,28)];S.seq=0;S.done=false;
+  S.pads=[{n:'EXECUTA',x:1,y:5,o:2},{n:'ESCOLTA',x:11,y:5,o:0},{n:'REVISA',x:1,y:7,o:3},{n:'PLANIFICA',x:11,y:7,o:1}]},
+ enter(S,x,y){const d=S.pads.find(d=>d.x===x&&d.y===y);
+  if(!S.done&&d&&!(d.o<S.seq)){if(d.o===S.seq){S.seq++;beep(400+S.seq*130,.15);toast(d.n+'  OK');if(S.seq===4){S.done=true;S.haz=[];jingle([523,659,784,1046]);
+      say([['Agent 1','Instruccions rebudes. Ho farem bé i, atenció, només una vegada.'],['Cleo-Mizar','Mira\'ls! Treballant en cadena. Gairebé m\'emociono. Aquí tens el tercer fragment.']],()=>win(S,6,3))}}
+    else{S.seq=0;beep(120,.3,'sawtooth');say([['Agent 2',['Error. He revisat abans de fer res. Tot perfecte, perquè no hi ha res.','Error. He executat sense escoltar. Ara tens 900 obeliscos.','Error. Planificant el pla per planificar. Tokens restants: ai.'][Math.random()*3|0]],['Cleo-Mizar','Des del principi: escoltar, planificar, executar, revisar.']])}}},
+ draw(S,t){each(S,(c,x,y,px,py)=>{R(px,py,T,T,(x*3+y)%2?'#e3b867':'#dcae5c');if(hash(x,y)<40)R(px+hash(y,x)%14,py+hash(x,y+2)%14,2,1,'#b98a42');
+   if(c==='#'){for(let i=0;i<8;i++)R(px+7-i,py+1+i*2,2+i*2,2,i%2?'#c58b3a':'#a8702a');R(px+7,py+1,2,2,'#fff1a0')}});
+  for(const x of [0,2,9,11]){R(x*T+2,1,28,13,'#173a7a');for(let i=0;i<4;i++)R(x*T+2+i*7,1,1,13,'#7fb8ff');R(x*T+2,7,28,1,'#7fb8ff')}
+  R(5*T,0,48,30,'#1f2a6e');R(5*T+2,2,44,3,'#f2c14e');sprite('cleo',6*T,T-6+Math.sin(t*2));
+  for(const d of S.pads){const on=S.done||d.o<S.seq,x=d.x*T,y=d.y*T;R(x,y,16,16,'#3a2a55');R(x+2,y+2,12,12,on?'#5ff5e0':'#c0395a');R(x+6,y+4,4,8,on?'#fff':'#ff9db0');{const w=textW(d.n,1)+4;R(x+8-w/2,y+17,w,9,'#1a1030');text(d.n,x+8,y+19,on?'#8ffff0':'#fff')}}
+  [['GLU GLU',2,2],['REUNIÓ?',10,2],['404',2,10],['TOKENS!',10,10]].forEach(([s,x,y],i)=>{const rx=x*T+(S.done?0:Math.sin(t*(1+i*.3)+i)*14),ry=y*T-4;sprite('robot',rx,ry,{flip:Math.cos(t+i)<0});if(Math.sin(t*1.3+i*2)>.4)text(S.done?'OK!':s,rx+8,ry-6,'#fff')})}},
+/* ---------- 4 ---------- */
+{id:'murphy',title:"MURPHY'S KINGDOM",sub:'Nivell 4 · Murphy vs. Alcor: The Impossible Laws',
+ goal:'Quatre reptes impossibles. Atura el temps amb A si Murphy et fa la guitza.',
+ map:['#############',
+      '#.....#.....#',
+      '#.....#.....#',
+      '#..##...##..#',
+      '#...........#',
+      '##.###.###.##',
+      '#...........#',
+      '#...........#',
+      '######D######',
+      '#...........#',
+      '#..#.....#..#',
+      '#.....S.....#',
+      '#############'],
+ intro:[['???','Tic, tac... Tenies un pla, Alcor? Que bonic.'],
+ ['Murphy','Soc en MURPHY, senyor dels imprevistos! Aquesta vegada he dissenyat quatre reptes especialment per a TU.'],
+ ['Alcor','Mmmm.... no sé... si això m’agrada... gaire.'],
+ ['Murphy','Perfecte! Ja tinc material per al segon repte.'],
+ ['Púa','Supera les quatre lleis impossibles: la porta, els punts suspensius, la ratxa VR i el cafè impossible. A atura el temps.']],
+ power:true,
+ solid(S,x,y,c){if(c==='D')return S.phase<1},
+ init(S){S.haz=[];S.phase=0;S.got=new Set();S.choosing=false;S.timer=0;S.nextShot=2.8;
+  S.dots=[[3,7],[9,7],[6,6]];
+  S.vr=[[2,4],[10,4],[1,1],[11,1],[6,3]];
+  S.coffeeStep=0;
+  S.coffeeStops={phone:[1,2],mugs:[11,2],etl:[3,4],water:[9,4],mizar:[11,1]};
+ },
+ update(S,dt){
+  if(S.choosing||S.freeze>0)return;
+  if(S.phase===2){S.timer-=dt;if(S.timer<=0){S.got.clear();S.timer=90;toast('REINTENTA LA RATXA!');say([['Murphy','S’ha acabat el temps! Et deixo una altra oportunitat... No diguis que no soc generós.']])}}
+  if(S.phase>=1&&S.phase<=2){S.nextShot-=dt;if(S.nextShot<0){S.nextShot=3.3;const sx=104,sy=72,a=Math.atan2(S.p.y-sy,S.p.x-sx);S.haz.push({kind:'shot',x:sx,y:sy,vx:Math.cos(a)*32,vy:Math.sin(a)*32})}}
+ },
+ enter(S,x,y){
+  if(S.phase===0&&x===6&&y===9){
+   say([['Mizar','Passa, Alcor, que t’aguanto la porta.'],['Alcor','No, no, passa tu.'],['Mizar','Joan. PASSA.'],['Murphy','Portem vint minuts aquí.']],()=>murphyChoice(S,'LA PARADOXA DE LA PORTA','Què fas?',[
+    ['Passa tu, Mizar.',false],['D’acord, passo jo.',true]],()=>{S.phase=1;S.got.clear();S.check={...S.p};S.inv=2;S.haz=[patrol(1,6,11,6,27,'gear')];jingle([392,523,784]);say([['Murphy','IMPOSSIBLE! Has deixat que algú et subjecti la porta.'],['Alcor','No m’hi acostumo, eh.'],['Púa','La porta és oberta. Travessa-la i recupera els tres grups de punts suspensius.']])},'ALCOR, PASSA!'));
+   return;
+  }
+  if(S.phase===1){
+   const i=S.dots.findIndex(a=>a[0]===x&&a[1]===y);
+   if(i>=0&&!S.got.has(i)){S.got.add(i);beep(540+S.got.size*110);toast('PUNTS '+S.got.size+'/3');if(S.got.size===3)say([['Murphy','Has gastat tots els punts suspensius de l’univers!'],['Alcor','No crec... que sigui... per tant...'],['Mizar','ACABES DE FER-HO UNA ALTRA VEGADA.'],['Púa','Ara ves al teclat del centre.']],()=>{S.haz=[]})}
+   if(x===6&&y===5){if(S.got.size<3){toast('RECULL ELS 3 GRUPS!');return}
+    murphyChoice(S,'ELS PUNTS SUSPENSIUS','Quina frase està ben puntuada?',[
+     ['No... ho sé... potser... demà.',false],['No ho sé... Potser demà.',true]],()=>{S.phase=2;S.got.clear();S.timer=90;S.check={...S.p};S.inv=2;S.haz=[patrol(1,4,11,4,32,'gear')];jingle([392,523,784]);say([['Mizar','Increïble! Tres punts, només quan toquen.'],['Murphy','Molt bé. A veure què passa amb la teva ratxa de més de 400 dies de realitat virtual!'],['Alcor','NI SE T’ACUDEIX.'],['Púa','Recull cinc visors VR abans que s’acabi el temps. A atura el temps!']])},'MASSA PUNTS!')}
+   return;
+  }
+  if(S.phase===2){
+   const i=S.vr.findIndex(a=>a[0]===x&&a[1]===y);
+   if(i>=0&&!S.got.has(i)){S.got.add(i);beep(460+S.got.size*100);toast('VR '+S.got.size+'/5');
+    if(S.got.size===5){S.phase=3;S.got.clear();S.p={x:6*T+8,y:7*T+8};S.tile='';S.check={...S.p};S.inv=2;S.haz=[];jingle([392,523,784,1046]);say([['Púa','Ratxa salvada! Més de 400 dies i sumant.'],['Alcor','Ara sí. Mizar, fem un cafè a l’office?'],['Mizar','Vinga, cinc minutets!'],['Murphy','Cinc minuts, diu. JAJAJA.'],['Púa','Ves a la cafetera del centre. I que la Cordovesitat t’acompanyi.']])}}
+   return;
+  }
+  if(S.phase===3){
+   const at=k=>S.coffeeStops[k][0]===x&&S.coffeeStops[k][1]===y;
+   // Every return to the machine brings another interruption.
+   if(x===6&&y===3){
+    if(S.coffeeStep===0){S.coffeeStep=1;beep(880,.12);beep(660,.12,'square',.2);say([['Telèfon','RIIIING! Xavi t’està trucant.'],['Xavi','Joan, una coseta ràpida...'],['Alcor','Ara vinc, Mizar. Serà un minut.'],['Púa','Ves al telèfon.']]);return}
+    if(S.coffeeStep===2){S.coffeeStep=3;say([['Marcos','Home, Joan! Ja que hi soc, em faig un cafè.'],['Alcor','Sí, sí, cap problema...'],['Murphy','JAJAJA! Cafetera ocupada.'],['Púa','Aprofita per recollir dues tasses mentre en Marcos fa el seu cafè.']]);return}
+    if(S.coffeeStep===4){S.coffeeStep=5;beep(140,.25,'sawtooth');say([['Aurora','Joan! M’ajudes un moment? Ha petat una ETL.'],['Alcor','Un momentet, Mizar. Ara torno...'],['Púa','Ves al terminal d’Aurora i restaura la càrrega.']]);return}
+    if(S.coffeeStep===6){S.coffeeStep=7;beep(150,.25,'sawtooth');say([['Cafetera','ERROR: dipòsit d’aigua buit.'],['Alcor','No pot ser veritat.'],['Murphy','La tecnologia va molt bé fins que la necessites.'],['Púa','Omple el dipòsit a la font.']]);return}
+    if(S.coffeeStep===8){S.coffeeStep=9;jingle([523,659,784,1046]);say([['Cafetera','*BRRRRRR* Dos cafès llestos!'],['Alcor','NO ME N’HO CREC.'],['Púa','Ves a la taula de l’office i seu amb Mizar. Ara sí: cafè junts!']]);return}
+    if(S.coffeeStep===1)toast('ATEN LA TRUCADA!');
+    if(S.coffeeStep===3)toast('RECULL LES TASSES!');
+    if(S.coffeeStep===5)toast('PRIMER L ETL!');
+    if(S.coffeeStep===7)toast('FALTA AIGUA!');
+    return;
+   }
+   if(S.coffeeStep===1&&at('phone')){S.coffeeStep=2;say([['Xavi','Ja està, merci! Ah, i una altra coseta...'],['Alcor','D’acord, ara sí. Cap a la cafetera!']]);return}
+   if(S.coffeeStep===3&&at('mugs')){S.coffeeStep=4;jingle([660,880]);say([['Púa','Dues tasses aconseguides. En Marcos ja ha acabat.'],['Alcor','Perfecte! Tornem-ho a intentar.']]);return}
+   if(S.coffeeStep===5&&at('etl')){murphyChoice(S,'ETL EN CRISI','La càrrega ha fallat. Què fas?',[
+    ['Esperar que s’arregli sola.',false],['Revisar el log i reexecutar.',true]],()=>{S.coffeeStep=6;jingle([523,659,784]);say([['Aurora','Ja funciona! Moltes gràcies, Joan.'],['Alcor','De res! A veure si ara sí que puc fer un cafè.']])},'ERROR!');return}
+   if(S.coffeeStep===7&&at('water')){S.coffeeStep=8;jingle([660,880]);say([['Alcor','Dipòsit ple. No pot passar res més, oi?'],['Murphy','...']]);return}
+   if(S.coffeeStep===9&&at('mizar')){S.coffeeStep=10;S.haz=[];jingle([392,523,784,1046]);say([['Mizar','Per fi! Ens podem asseure i fer un cafè junts!'],['Alcor','Res... una coseta del Xavi... en Marcos... l’Aurora... la cafetera...'],['Mizar','ALCOR. Els punts suspensius. 😛'],['Calendari','Tens una reunió d’aquí a cinc minuts.'],['Alcor','Doncs tenim cinc minuts.'],['Mizar','Amb la Cordovesitat segur que els podem estirar una mica.']],()=>{S.phase=4;say([['Murphy','NOOO! Ni jo puc impedir que feu un cafè a l’office! Però encara puc trencar una cosa: la connexió entre les dues estrelles.'],['Púa','ERROR. Connexió filòtica detectada. No es pot interrompre.'],['Murphy','D’acord... Torno la Cordovesitat. El mitjó me’l quedo.']],()=>finale())});return}
+  }
+ },
+ draw(S,t){R(0,0,208,208,'#130a2b');for(let i=0;i<60;i++)R(hash(i,1)*2.08,hash(1,i*7)*2.08,1,1,Math.sin(t*3+i)>0?'#fff':'#665a99');
+  each(S,(c,x,y,px,py)=>{if(S.phase===3&&c!=='D'){if(c==='#'){R(px,py,T,T,'#415169');R(px,py,16,2,'#7287a1');R(px,py+14,16,2,'#283549')}else{R(px,py,T,T,(x+y)%2?'#586578':'#627085');R(px,py+15,16,1,'#445166');R(px+15,py,1,16,'#445166')}return}if(c==='#'){R(px+1,py+1,14,14,'#59307a');R(px+1,py+1,14,2,'#9a62c4');const a=t*(hash(x,y)%2?1:-1);for(let i=0;i<6;i++)R(px+7+Math.cos(a+i)*4,py+7+Math.sin(a+i)*4,2,2,'#2a1545')}
+   else{g.globalAlpha=.55;R(px,py,15,15,(x+y)%2?'#2a2356':'#31285f');g.globalAlpha=1}
+   if(c==='D'){R(px,py,2,16,'#c29b5d');R(px+14,py,2,16,'#c29b5d');R(px,py,16,2,'#c29b5d');if(S.phase===0){R(px+2,py+2,12,14,'#835020');R(px+9,py+8,2,2,'#ffe66b')}else{R(px+2,py+2,4,12,'#835020');R(px+3,py+8,1,2,'#ffe66b')}}});
+  const names=['LA PORTA','ELS PUNTS','RATXA VR','EL CAFÈ','CONNEXIÓ'];
+  R(41,1,126,12,'#171026');text(names[S.phase]+' '+Math.min(S.phase+1,4)+'/4',104,4,'#ffe66b');
+  function mark(a,k,i){const x=a[0]*T+8,y=a[1]*T+8;if(S.got.has(i)){R(x-5,y-5,10,10,'#24493e');R(x-3,y,2,2,'#5ff5a0');R(x-1,y+2,2,2,'#5ff5a0');R(x+1,y,2,2,'#5ff5a0');R(x+3,y-2,2,2,'#5ff5a0');return}g.globalAlpha=.24;disc(x,y,7,'#e1a3ff');g.globalAlpha=1;murphyIcon(k,x,y,t)}
+  if(S.phase===0){sprite('mizar',7*T-5,8*T-3);text('PASSA!',104,9*T+3,'#ffe66b');}
+  if(S.phase===1){S.dots.forEach((a,i)=>mark(a,'dots',i));murphyIcon('keyboard',104,88,t);if(S.got.size===3)text('TECLAT',104,98,'#8ffff0')}
+  if(S.phase===2){S.vr.forEach((a,i)=>mark(a,'vr',i));R(58,15,92,4,'#372449');R(58,15,92*Math.max(0,S.timer/90),4,'#5ff5e0');text('VR '+S.got.size+'/5',104,22,'#fff')}
+  if(S.phase===3){
+   const step=S.coffeeStep;
+   murphyIcon('machine',104,56,t);
+   const target=step===1?'phone':step===3?'mugs':step===5?'etl':step===7?'water':step===9?'mizar':null;
+   const targets={phone:['TELÈFON','phone'],mugs:['TASSES','cups'],etl:['ETL','terminal'],water:['AIGUA','water'],mizar:['OFFICE','cups']};
+   if(!target){g.globalAlpha=.35;disc(104,56,9,'#ffe66b');g.globalAlpha=1;murphyIcon('machine',104,56,t);text('CAFETERA',104,66,'#ffe66b')}
+   for(const [k,a] of Object.entries(S.coffeeStops)){const x=a[0]*T+8,y=a[1]*T+8;
+    if(k==='mizar'){R(x-25,y-3,23,11,'#805b43');R(x-25,y-3,23,2,'#c29b80');R(x-23,y+8,2,4,'#604335');R(x-5,y+8,2,4,'#604335');sprite('mizar',x-35,y-12);if(step===10){murphyIcon('cups',x-14,y+1,t)}if(target===k)text('OFFICE',x-13,y+13,'#ffe66b');continue}
+    if(target===k){g.globalAlpha=.25;disc(x,y,9,'#ffe66b');g.globalAlpha=1}
+    murphyIcon(targets[k][1],x,y,t);
+    if(target===k)text(targets[k][0],x<30?x+8:x>180?x-8:x,y+10,'#ffe66b')
+   }
+   if(step===3){sprite('marcos',7*T,3*T-7);text('MARCOS',128,3*T-10,'#fff')}
+   if(step===5){sprite('aurora',2*T,4*T-9);text('AURORA',48,4*T-10,'#f9b5ff')}
+  }
+  if(S.phase===4){star(52,54,9,'#ffd166');star(156,54,7,'#7ff5ff');for(let x=62;x<150;x+=4)R(x,54+Math.sin(x/8+t*4)*3,3,2,'#fff6a8')}
+  if(S.phase<4)sprite('murphy',96+Math.sin(t*1.4)*12,22+Math.sin(t*3)*3)}}
+
+];
+function murphyChoice(S,title_,question,choices,correct,wrong){
+ S.choosing=true;for(const k in input)input[k]=0;paintPad();
+ panel('<div class="card"><h2>'+title_+'</h2><p>'+question+'</p></div>',choices.map(([label,ok])=>[label,()=>{
+  if(!ok){beep(120,.25,'sawtooth');murphyChoice(S,title_,wrong+' '+question,choices,correct,wrong);return}
+  clearPanel();S.choosing=false;for(const k in input)input[k]=0;paintPad();correct();
+ }]),true)
+}
+function murphyIcon(k,x,y,t){
+ if(k==='dots'){for(let i=-1;i<=1;i++)disc(x+i*5,y+Math.sin(t*4+i)*1.5,2,'#f4b7ff')}
+ else if(k==='vr'){R(x-7,y-4,14,8,'#9cafd7');R(x-5,y-3,10,6,'#252044');R(x-4,y-2,3,3,'#5ff5e0');R(x+1,y-2,3,3,'#5ff5e0');R(x-2,y+4,4,1,'#eee')}
+ else if(k==='machine'){R(x-6,y-7,12,14,'#939ab4');R(x-5,y-6,10,3,'#45495f');R(x+2,y-5,2,1,'#5ff5e0');R(x-4,y-2,8,7,'#262339');R(x-2,y-1,4,1,'#c7cbd7');R(x-3,y+1,6,3,'#fff6dd');R(x-2,y+2,4,1,'#81502b');R(x+3,y+1,2,2,'#fff6dd')}
+ else if(k==='cups'){for(let i of [-4,3]){R(x+i-2,y-1,5,5,'#fff6dd');R(x+i-1,y-2,3,1,'#936137');R(x+i+3,y,2,2,'#fff6dd');if(Math.sin(t*5+i)>.1)R(x+i,y-5,1,2,'#d7ddff')}}
+ else if(k==='phone'){R(x-4,y-6,8,12,'#bbc3dd');R(x-3,y-4,6,8,'#214c67');R(x-1,y+4,2,1,'#fff');R(x-2,y-2,2,4,'#5ff5e0');R(x,y+1,3,2,'#5ff5e0');if(Math.sin(t*7)>.1){R(x-7,y-3,1,5,'#ffe66b');R(x+6,y-3,1,5,'#ffe66b')}}
+ else if(k==='water'){R(x-5,y-5,10,10,'#95b8cb');R(x-4,y,8,4,'#4996db');R(x-4,y-4,8,2,'#d7f2ff');R(x+5,y-2,2,4,'#95b8cb')}
+ else if(k==='letter'){R(x-6,y-4,12,8,'#f9e8bc');for(let i=0;i<6;i++){R(x-6+i,y-4+i,1,1,'#9c80ac');R(x+5-i,y-4+i,1,1,'#9c80ac')}R(x+3,y+1,2,2,'#c384ea')}
+ else if(k==='keyboard'){R(x-7,y-4,14,9,'#a5a9c8');for(let i=0;i<3;i++)for(let j=0;j<5;j++)R(x-6+j*2,y-3+i*2,1,1,'#30244e');R(x-3,y+3,6,1,'#5ff5e0')}
+ else if(k==='terminal'){R(x-7,y-6,14,10,'#a3a8c9');R(x-5,y-4,10,6,'#241730');R(x-4,y-3,3,1,'#c384ea');R(x-4,y-1,7,1,'#c384ea');R(x-2,y+4,4,2,'#a3a8c9')}
+}
+function castleIcon(k,x,y,t,active){
+ const c='#ffe7b0',red='#ff5d73',green='#74e895',blue='#89dfff';
+ if(k==='leash'){for(let i=0;i<18;i++){const a=i*Math.PI/9;R(x+Math.cos(a)*4,y+Math.sin(a)*3,1,2,'#e6a04c')}R(x+3,y+1,2,4,c);R(x+3,y+5,3,1,'#b8c2cc')}
+ else if(k==='dog'){R(x-4,y-2,9,5,'#8e6241');R(x+1,y-5,5,6,'#b98b60');R(x+1,y-5,2,3,'#543b2a');R(x+5,y-2,2,2,'#171026');R(x+4,y-4,1,1,'#171026');R(x-4,y+3,2,3,'#c6a27c');R(x+2,y+3,2,3,'#c6a27c');R(x-6,y-4+Math.sin(t*10),3,2,'#b98b60');R(x+1,y,4,1,red)}
+ else if(k==='garden'){R(x-5,y-2,11,7,'#317c4f');for(let i=0;i<5;i++){R(x-4+2*i,y-4+(i%2),1,4,green)}R(x+3,y-5,2,2,c)}
+ else if(k==='bottle'){R(x-3,y-3,6,8,'#d7efff');R(x-2,y-1,4,5,'#fff6dd');R(x-3,y-4,6,2,blue);R(x-1,y-6,2,2,c);R(x+1,y,2,1,'#9bacc8')}
+ else if(k==='baby'){R(x-5,y+1,10,5,'#9cc8ff');R(x-4,y-4,8,6,'#f2c095');R(x-3,y-2,1,1,'#171026');R(x+2,y-2,1,1,'#171026');R(x-1,y,2,1,red);if(active&&Math.sin(t*8)>.2){R(x-6,y-1,1,3,blue);R(x+5,y-1,1,3,blue)}}
+ else if(k==='mail'){R(x-5,y-4,10,8,'#fff6dd');for(let i=0;i<5;i++){R(x-5+i,y-4+i,1,1,'#8993a2');R(x+4-i,y-4+i,1,1,'#8993a2')}if(active){disc(x+4,y-4,3,red);R(x+4,y-5,1,3,'#fff')}}
+ else if(k==='server'||k==='check'){R(x-5,y-5,10,10,'#687b98');for(let i=0;i<3;i++){R(x-4,y-4+i*3,8,2,'#222d43');R(x+2,y-4+i*3,1,1,k==='check'?green:Math.sin(t*8+i)>0?red:'#7e3348')}}
+ else if(k==='phone'||k==='call'){R(x-4,y-6,8,12,'#bcc9e5');R(x-3,y-4,6,8,k==='phone'?'#216948':'#254a6e');R(x-2,y-2,4,3,green);R(x,y+5,1,1,'#171026');if(k==='phone'&&active){disc(x+4,y-4,3,red);R(x+3,y-5,3,1,'#fff');R(x+4,y-4,1,2,'#fff')}if(k==='call'){R(x-2,y-3,2,4,green);R(x,y,3,2,green)}}
+}
+function symbol(n,x,y){if(n==='estrella'){star(x,y,5,'#ffe66b');R(x-3,y-3,7,7,'#ffe66b')}else if(n==='lluna'){disc(x,y,5,'#dfe7ff');disc(x+3,y-2,4,'#1a1430')}else if(n==='síndria')FRUITS.síndria(x,y);
+ else{R(x-4,y-6,9,2,'#c98b4a');R(x-4,y+5,9,2,'#c98b4a');for(let i=0;i<4;i++){R(x-3+i,y-4+i,7-i*2,1,'#7ff5ff');R(x-i,y+1+i,1+i*2,1,'#ffd27a')}}}
+function fragment(x,y,t){y+=Math.sin(t*4)*2;g.globalAlpha=.3;disc(x,y,9,'#5ff5e0');g.globalAlpha=1;for(let j=-6;j<=6;j++){const w=6-Math.abs(j);R(x-w/1.4,y+j,Math.max(1,w*1.4|0),1,j<0?'#c9fff6':'#35d9c4')}}
+/* ===== JOC ===== */
+const KEY='alcorQuest.v1';
+const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}};
+const save=d=>{try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}};
+let mode='title',S=null,T0=0,dlg=null,msg=null,fin=0;
+const input={u:0,d:0,l:0,r:0};
+const over=$('#over'),box=$('#dlg'),act=$('#act');
+function panel(html,buttons=[],mid=false){over.innerHTML=html;over.className=mid?'mid':'';const host=over.querySelector('.card')||over;
+ for(const [label,fn] of buttons){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{beep(520);fn()};host.appendChild(b)}}
+const clearPanel=()=>panel('');
+const FACES={'Alcor':'alcorD','Cleo-Mizar':'cleo','Mizar':'mizar','Murphy':'murphy','???':'murphy','Agent 1':'robot','Agent 2':'robot','Marcos':'marcos','Aurora':'aurora'};
+function say(lines,done){if(dlg){const prev=dlg.done;dlg.lines.push(...lines);dlg.done=()=>{prev&&prev();done&&done()};return}dlg={lines:[...lines],done,i:0,n:0};for(const k in input)input[k]=0;paintPad();showLine()}
+function showLine(){const [who,text_]=dlg.lines[dlg.i];dlg.n=0;box.hidden=false;box.className=S&&mode==='play'&&S.p.y>112?'top':'';$('#who').textContent=who;$('#txt').textContent='';
+ const f=$('#face'),c=f.getContext('2d');c.clearRect(0,0,16,20);if(FACES[who])sprite(FACES[who],0,0,{ctx:c});else{c.fillStyle='#f2c14e';c.fillRect(6,4,4,9);c.fillRect(6,15,4,3)}
+ dlg.full=text_;updateAct()}
+function advance(){if(!dlg)return;if(dlg.n<dlg.full.length){dlg.n=dlg.full.length;$('#txt').textContent=dlg.full;return}
+ beep(300,.05);if(++dlg.i<dlg.lines.length)return showLine();const d=dlg.done;dlg=null;box.hidden=true;updateAct();d&&d()}
+box.onclick=advance;
+const toast=s=>msg={s,t:2};
+function setFrags(n){document.querySelectorAll('#frags i').forEach((e,i)=>e.classList.toggle('on',i<n))}
+function updateAct(){const t=dlg?'A ▸':S&&mode==='play'&&S.def.power?(S.freeze>0?'TEMPS\nATURAT':S.cool>0?'...':'A\nATURA'):'A';if(act.innerText!==t)act.innerText=t;act.classList.toggle('cool',!dlg&&!!S&&S.cool>0&&!(S.freeze>0))}
+function action(){if(dlg)return advance();if(mode==='play'&&S.def.power&&!S.won&&!S.choosing&&!(S.cool>0)){S.freeze=4;S.cool=7;jingle([988,740,494]);toast('TEMPS ATURAT!')}}
+
+function title(){mode='title';S=null;dlg=null;box.hidden=true;msg=null;clearPanel();$('#name').textContent="ALCOR'S FIRST QUEST";
+ const s=load(),i=LEVELS.findIndex(l=>l.id===s.level);setFrags(s.complete?3:Math.max(0,i));
+ const b=[];if(s.complete){b.push(['★ Veure el final',()=>finale()],['Torna a jugar',intro])}else if(i>=0){b.push(['Continua: nivell '+(i+1),()=>card(i)],['Nova partida',intro])}else b.push(['▶ PRÉMER START',intro]);
+ panel('',b);updateAct()}
+function intro(){save({});setFrags(0);mode='space';clearPanel();
+ say([['TRANSMISSIÓ INTERCEPTADA','Alcor, tenim un problema.\n\nLa cordovesitat ha desaparegut.\n\nRecorda la fruita. 🍉\n\n— Mizar'],
+  ['Alcor','M\'ha arribat aquesta púa de guitarra. Brilla. Vibra. I no és meva... o encara no.'],['Púa','*TWAAANG* Artefacte interdimensional activat. Si us plau, mantingueu els braços dins del portal.']],()=>card(0))}
+function card(i){mode='space';S=null;const L=LEVELS[i];save({level:L.id});setFrags(Math.min(i,3));$('#name').textContent=L.title;updateAct();
+ panel(`<div class="card"><p>${L.sub}</p><h2>${L.title}</h2><p>${L.goal}</p></div>`,[['Entra al portal',()=>start(i)]],true)}
+function start(i){const L=LEVELS[i];mode='play';dlg=null;box.hidden=true;msg=null;clearPanel();for(const k in input)input[k]=0;paintPad();
+ S={def:L,i,map:L.map,freeze:0,cool:0,inv:0,dir:'d',walk:0,haz:[],won:false,exit:null};
+ L.map.forEach((r,y)=>{const x=r.indexOf('S');if(x>=0)S.p={x:x*T+8,y:y*T+10}});S.check={...S.p};S.tile=(S.p.x/T|0)+','+(S.p.y/T|0);
+ L.init(S);$('#name').textContent=L.title;setFrags(Math.min(i,3));updateAct();say(L.intro)}
+function win(S_,x,y){S_.won=true;S_.exit={x,y};S_.haz=[];S_.freeze=0;setFrags(S_.i+1);save({level:LEVELS[S_.i+1].id});jingle([523,659,784,1046,784,1046]);toast('FRAGMENT RECUPERAT!')}
+const blocked=(x,y)=>[[-4,-3],[4,-3],[-4,4],[4,4]].some(([a,b])=>solidAt(S,Math.floor((x+a)/T),Math.floor((y+b)/T)));
+function move(axis,v){const p=S.p,n={...p};n[axis]+=v;if(!blocked(n.x,n.y)){p[axis]=n[axis];return true}
+ /* ajuda per girar les cantonades */
+ const o=axis==='x'?'y':'x',c=Math.floor(p[o]/T)*T+8,d=c-p[o];if(Math.abs(d)>.3){const m={...n};m[o]=c;if(!blocked(m.x,m.y)){const s={...p};s[o]+=Math.sign(d)*Math.min(Math.abs(v),Math.abs(d));if(!blocked(s.x,s.y))p[o]=s[o]}}return false}
+function update(dt){if(msg&&(msg.t-=dt)<0)msg=null;
+ if(dlg){if(dlg.n<dlg.full.length){dlg.n=Math.min(dlg.full.length,dlg.n+dt*55);$('#txt').textContent=dlg.full.slice(0,dlg.n|0)}return}
+ if(mode!=='play'||S.choosing)return;
+ if(S.freeze>0)S.freeze-=dt;if(S.cool>0)S.cool-=dt;if(S.inv>0)S.inv-=dt;updateAct();
+ const dx=input.r-input.l,dy=input.d-input.u,v=66*dt;S.moving=!!(dx||dy);
+ if(dx){S.dir=dx<0?'l':'r';move('x',dx*v)}if(dy){if(!dx)S.dir=dy<0?'u':'d';move('y',dy*v)}
+ S.walk=S.moving?S.walk+dt*9:0;
+ if(S.won){const e=S.exit;if(Math.hypot(S.p.x-(e.x*T+8),S.p.y-(e.y*T+8))<10){beep(880,.3,'triangle');card(S.i+1)}return}
+ if(S.freeze<=0){movePatrols(S,dt);if(S.def.update)S.def.update(S,dt)}else if(S.def.id==='castell')S.def.update(S,dt);
+ if(dlg)return;
+ const tx=S.p.x/T|0,ty=S.p.y/T|0,key=tx+','+ty;if(key!==S.tile){S.tile=key;S.def.enter(S,tx,ty)}
+ if(mode==='play'&&!S.won&&S.freeze<=0&&S.inv<=0&&S.haz.some(h=>Math.hypot(h.x-S.p.x,h.y-S.p.y)<9)){S.p={...S.check};S.inv=2;S.tile='';S.haz=S.haz.filter(h=>h.kind!=='shot');beep(90,.35,'sawtooth');toast('INTERFERÈNCIA!')}}
+/* ===== DIBUIX ===== */
+function space(t){R(0,0,208,208,'#0b0824');for(let i=0;i<90;i++){const y=(hash(3,i)*2.08+t*(2+i%3*3))%208;R(hash(i,5)*2.08,y,1,1,i%7?'#8d84c9':'#fff')}
+ const a=28+Math.sin(t*3)*2|0;g.globalAlpha=.18;disc(46,52,13,'#ffd166');disc(166,40,10,'#7ff5ff');g.globalAlpha=1;star(46,52,9+(Math.sin(t*4)>0),'#ffd166');star(166,40,6+(Math.cos(t*4)>0),'#7ff5ff');
+ for(let x=54;x<162;x+=6)R(x,52-(x-46)/10+Math.sin(x/9+t*4)*3,2,1,'#b06bff');
+ text('MIZAR',46,70,'#ffd166');text('ALCOR',166,58,'#7ff5ff');portal(104,112,34,t);pick(104,112+Math.sin(t*2)*5,2)}
+function render(t){
+ if(mode==='title'){space(t);text("ALCOR'S",104,8,'#ffe66b',3);text('FIRST QUEST',104,27,'#ff7aa2',2);text('THE LOST CORDOVESITAT',104,152,'#7ff5ff',1);return}
+ if(mode==='space'){space(t);return}
+ if(mode==='end')return drawEnd(t);
+ S.def.draw(S,t);drawHaz(S,t);
+ if(S.won){portal(S.exit.x*T+8,S.exit.y*T+8,11,t);text('PORTAL',S.exit.x*T+8,S.exit.y*T+22,'#fff')}
+ const p=S.p,d=S.dir;if(!(S.inv>0&&(t*12|0)%2))sprite(d==='u'?'alcorU':d==='d'?'alcorD':'alcorS',p.x-7,p.y-15,{flip:d==='l',frame:S.walk|0});
+ pick(p.x+(d==='l'?-10:10),p.y-6+Math.sin(t*4),.7|0||1,false);
+ if(S.def.id==='murphy'&&S.phase===3&&S.coffeeStep===9)murphyIcon('cups',p.x,p.y-4,t);
+ // Once fed, the baby rides in Alcor's carrier until Neo has been walked.
+ if(S.def.id==='castell'&&S.tasks[0].step===2&&S.tasks[1].step<3){const bx=p.x+(d==='l'?-3:3),by=p.y-5;R(bx-5,by-1,10,7,'#5b87a8');castleIcon('baby',bx,by,t,false);R(bx-5,by+3,10,2,'#416987');}
+ if(S.freeze>0){g.globalAlpha=.16;R(0,0,208,208,'#6fd8ff');g.globalAlpha=1;R(4,3,S.freeze*50,3,'#c9fbff')}
+ if(msg){const z=textW(msg.s,2)<200?2:1,w=textW(msg.s,z)+8;R(104-w/2,100-3*z-1,w,8*z+3,'#1a1030');text(msg.s,104,100,'#ffe66b',z)}}
+/* ===== FINAL ===== */
+const END=`<div class="card"><h2>Per molts anys, Alcor!</h2><p>Gràcies per les rialles, les aventures, els dimecres i, sobretot, per ser un gran amic.</p><p>Encara ens queden moltes aventures per desbloquejar.</p><p>✨ Mizar</p></div>`;
+function finale(){mode='end';S=null;dlg=null;box.hidden=true;msg=null;fin=performance.now()/1000;clearPanel();setFrags(3);save({complete:true});$('#name').textContent='CORDOVESITAT RESTAURADA';updateAct();jingle([523,659,784,1046,988,784,1046,1318]);
+ setTimeout(()=>{if(mode==='end')panel('',[['Obre el missatge ✉',message]])},3500)}
+function message(){panel(END,[['Recompensa secreta ▸',bonus]],true)}
+function bonus(){jingle([784,988,1175,1568]);panel(`<div class="card bonus"><p>🏆</p><h2>ACHIEVEMENT UNLOCKED: Amistat intergalàctica.</h2><p>No caduca. No necessita actualitzacions. I no consumeix tokens 😛.</p></div>`,[['Continua ▸',tbc]],true)}
+function tbc(){mode='tbc';clearPanel();panel('',[['Torna a l\'inici',title]])}
+function drawEnd(t){const k=Math.min(1,(t-fin)/3);R(0,0,208,208,'#1b0f4a');for(let i=0;i<8;i++)R(0,120+i*11,208,11,['#3b1e6e','#5a2a80','#7d3b88','#a44f85','#c9677a','#e8896c','#f4ad66','#ffd47a'][i]);
+ for(let i=0;i<50;i++)R(hash(i,2)*2.08,hash(2,i)*1.2,1,1,'#fff');
+ const big=8+k*6|0;star(52,40,big+(Math.sin(t*5)>0),'#ffd166');star(156,40,big-3+(Math.cos(t*5)>0),'#7ff5ff');for(let x=62;x<150;x+=4)if(x<62+k*90)R(x,40+Math.sin(x/8+t*5)*4,3,2,'#fff6a8');
+ text('MIZAR',52,60,'#ffd166');text('ALCOR',156,60,'#7ff5ff');R(0,182,208,26,'#2b7a52');
+ for(let i=0;i<9;i++)FRUITS[Object.keys(FRUITS)[i%7]](14+i*23,194+Math.sin(t*4+i)*3);
+ const hop=Math.abs(Math.sin(t*4))*6;g.save();g.translate(0,0);g.scale(3,3);sprite('mizar',17,40-hop/3);sprite('alcorD',37,40-(6-hop)/3);g.restore();pick(104,100+Math.sin(t*3)*4,2);
+ if(k>.6)for(let i=0;i<60;i++){const y=(hash(i,9)*2+t*(20+i%30))%208;R(hash(9,i)*2.08+Math.sin(t*2+i)*5,y,2,2,['#ff5d73','#ffe66b','#5ff5e0','#b06bff','#9be15d'][i%5])}
+ if(k<1){g.globalCompositeOperation='saturation';g.globalAlpha=1-k;R(0,0,208,208,'#777');g.globalCompositeOperation='source-over';g.globalAlpha=1}}
+function renderTbc(t){space(t);R(0,80,208,44,'#000');text('TO BE CONTINUED...',104,97,'#ffe66b',2)}
+/* ===== CONTROLS ===== */
+const dpad=$('#dpad');let padId=null;
+function paintPad(){for(const k in input)dpad.querySelector('.'+k).classList.toggle('on',!!input[k])}
+function padMove(e){const r=dpad.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,a=Math.hypot(x,y);
+ input.l=+(a>8&&x<-a*.45);input.r=+(a>8&&x>a*.45);input.u=+(a>8&&y<-a*.45);input.d=+(a>8&&y>a*.45);paintPad()}
+dpad.addEventListener('pointerdown',e=>{e.preventDefault();padId=e.pointerId;try{dpad.setPointerCapture(padId)}catch(_){}padMove(e)});
+dpad.addEventListener('pointermove',e=>{if(e.pointerId===padId)padMove(e)});
+for(const n of ['pointerup','pointercancel','lostpointercapture'])dpad.addEventListener(n,e=>{if(e.pointerId!==padId)return;padId=null;for(const k in input)input[k]=0;paintPad()});
+act.addEventListener('pointerdown',e=>{e.preventDefault();action()});
+act.addEventListener('click',e=>{if(e.detail===0)action()});
+const KEYS={ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',ArrowRight:'r'};
+addEventListener('keydown',e=>{const k=KEYS[e.key];if(k){e.preventDefault();input[k]=1;paintPad()}
+ else if((e.key===' '||e.key==='Enter')&&(e.target.tagName!=='BUTTON'||e.target===act)){e.preventDefault();if(!e.repeat)action()}});
+addEventListener('keyup',e=>{const k=KEYS[e.key];if(k){input[k]=0;paintPad()}});
+addEventListener('blur',()=>{for(const k in input)input[k]=0;paintPad()});
+addEventListener('contextmenu',e=>e.preventDefault());
+$('#home').onclick=e=>{e.target.blur();title()};
+$('#re').onclick=e=>{e.target.blur();const s=load(),i=S?S.i:LEVELS.findIndex(l=>l.id===s.level);if(mode==='play'||(i>=0&&mode==='space'))start(i)};
+let sure=0;
+function skip(){const s=load(),i=S?S.i:LEVELS.findIndex(l=>l.id===s.level);if(!(mode==='play'||mode==='space')||i<0)return;
+ dlg=null;box.hidden=true;msg=null;i+1<LEVELS.length?card(i+1):finale()}
+$('#skip').onclick=e=>{const b=e.target;b.blur();clearTimeout(sure);if(b.classList.contains('sure')){b.classList.remove('sure');b.textContent='⏭';skip()}
+ else{b.classList.add('sure');b.textContent='Saltar?';sure=setTimeout(()=>{b.classList.remove('sure');b.textContent='⏭'},2500)}};
+$('#snd').onclick=e=>{e.target.blur();sound=!sound;e.target.textContent=sound?'♪ sí':'♪ no';beep(660)};
+function fit(){const s=$('#stage'),n=Math.max(120,Math.floor(Math.min(s.clientWidth,s.clientHeight))-4);cv.style.width=cv.style.height=n+'px'}
+new ResizeObserver(fit).observe($('#stage'));
+let last=performance.now();
+function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;T0=now/1000;update(dt);if(mode==='tbc')renderTbc(T0);else render(T0);requestAnimationFrame(loop)}
+title();fit();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
