@@ -105,7 +105,7 @@ const FRUITS={síndria(x,y){for(let j=0;j<7;j++){const w=7-j;R(x-w,y-3+j,w*2,1,j
 function star(x,y,r,c){R(x-r,y,r*2+1,1,c);R(x,y-r,1,r*2+1,c);R(x-1,y-1,3,3,'#fff')}
 function portal(x,y,r,t,c1='#5ff5e0',c2='#b06bff'){for(let i=0;i<70;i++){const a=i*.42+t*3,d=(i%14)/14*r+2;R(x+Math.cos(a+d*.2)*d,y+Math.sin(a+d*.2)*d*1.2,2,2,i%2?c1:c2)}}
 /* So (opcional, generat al navegador) */
-let ac=null,sound=false;
+let ac=null,sound=false,soundChosen=false;
 function beep(f,d=.08,type='square',when=0){if(!sound)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),v=ac.createGain(),t=ac.currentTime+when;o.type=type;o.frequency.value=f;v.gain.setValueAtTime(.05,t);v.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(v).connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}}
 const jingle=ns=>ns.forEach((f,i)=>beep(f,.16,'square',i*.11));
 /* ===== NIVELLS =====
@@ -117,8 +117,14 @@ const patrol=(x1,y1,x2,y2,speed,kind='glitch',off=0)=>({x1,y1,x2,y2,speed,kind,p
 function movePatrols(S,dt){for(const h of S.haz){if(h.kind==='shot'){h.x+=h.vx*dt;h.y+=h.vy*dt;continue}
  const len=Math.hypot(h.x2-h.x1,h.y2-h.y1)*T;h.p=(h.p+dt*h.speed/len)%2;const k=h.p<1?h.p:2-h.p;h.x=(h.x1+(h.x2-h.x1)*k)*T+8;h.y=(h.y1+(h.y2-h.y1)*k)*T+8}
  S.haz=S.haz.filter(h=>h.x>-8&&h.x<216&&h.y>-8&&h.y<216)}
+function pastry(kind,x,y,t){y+=Math.round(Math.sin(t*7+x*.2));
+ if(kind==='donut'){disc(x,y+1,7,'#ad6831');disc(x,y-1,6,'#f298bd');disc(x,y-1,2,'#163d35');for(const [a,b,c] of [[-4,-3,'#fff'],[3,-4,'#ffe66b'],[4,1,'#73f5ff'],[-4,2,'#fff'],[1,4,'#fff']])R(x+a,y+b,2,1,c)}
+ else if(kind==='magdalena'){R(x-5,y,11,6,'#a879bc');R(x-3,y+6,7,1,'#775284');for(let i=-4;i<=4;i+=3)R(x+i,y+1,1,4,'#d7b6e5');disc(x,y-2,6,'#dd9b47');R(x-4,y-5,8,2,'#f2c775');R(x-5,y-2,11,2,'#bd7838')}
+ else {R(x-7,y-3,14,7,'#a96835');R(x-6,y-5,12,10,'#e6a14f');R(x-4,y-6,8,2,'#ffd582');R(x+3,y-3,4,6,'#5b3324');R(x+1,y-2,3,4,'#8a492b')}
+ R(x-3,y+1,1,2,'#201026');R(x+2,y+1,1,2,'#201026');R(x-4,y,3,1,'#201026');R(x+2,y,3,1,'#201026');R(x-1,y+4,3,1,'#201026');const f=Math.sin(t*12)>0;R(x-5,y+7,3,f?1:2,'#2b1838');R(x+3,y+7,3,f?2:1,'#2b1838');}
 function drawHaz(S,t){const tt=S.freeze>0?0:t;for(const h of S.haz){const x=h.x,y=h.y;
- if(h.kind==='gear'){for(let i=0;i<8;i++){const a=i*Math.PI/4+tt*3;R(x+Math.cos(a)*6-1,y+Math.sin(a)*6-1,3,3,'#c9a25a')}disc(x,y,5,'#c9a25a');disc(x,y,2,'#2a1840')}
+ if(['donut','magdalena','bollo'].includes(h.kind))pastry(h.kind,x,y,tt);
+ else if(h.kind==='gear'){for(let i=0;i<8;i++){const a=i*Math.PI/4+tt*3;R(x+Math.cos(a)*6-1,y+Math.sin(a)*6-1,3,3,'#c9a25a')}disc(x,y,5,'#c9a25a');disc(x,y,2,'#2a1840')}
  else{const j=tt*18|0;for(let i=0;i<9;i++)R(x-6+hash(i,j)%11,y-6+hash(j,i)%11,3,2,['#ff3df2','#3dfcff','#fff'][i%3]);R(x-3,y-3,6,6,'#2b0f3f');R(x-2,y-1,1,2,'#fff');R(x+1,y-1,1,2,'#fff')}
  if(S.freeze>0){g.globalAlpha=.45;R(x-7,y-7,14,14,'#9fe8ff');g.globalAlpha=1}}}
 const each=(S,f)=>S.map.forEach((row,y)=>[...row].forEach((c,x)=>f(c,x,y,x*T,y*T)));
@@ -126,7 +132,7 @@ const each=(S,f)=>S.map.forEach((row,y)=>[...row].forEach((c,x)=>f(c,x,y,x*T,y*T
 const LEVELS=[
 /* ---------- 1 ---------- */
 {id:'fruita',title:'RECORDA LA FRUITA',sub:'Nivell 1 · El bosc dels records sucosos',
- goal:'Recull les 5 fruites i evita les interferències.',
+ goal:'Recupera les cinc fruites per al berenar del Pablo i esquiva la brioixeria industrial!',
  map:['#############',
       '#S..#...#..F#',
       '#.#.#.#.#.#.#',
@@ -140,13 +146,13 @@ const LEVELS=[
       '#.#.#####.#.#',
       '#...#F....#F#',
       '#############'],
- intro:[['Alcor','Un bosc amb bolets que fan llum i fruita per tot arreu. «Recorda la fruita»... Missatge rebut, Mizar.'],['Púa','*bzzz* Detecto 5 fruites carregades de Cordovesitat. I unes interferències amb molt males maneres.']],
+ intro:[['Mizar','Ostres, Alcor! És dimecres! M’he deixat la fruita del Pablo a la nevera del Palcam i he d’anar ja a recollir-lo a l’escola. Faré tard!!'],['Mizar','Ajuda’m a recuperar les cinc peces de fruita per garantir l’aportació nutricional que necessita per berenar!'],['Púa','ALERTA: detecto una elevada concentració de brioixeria industrial. Evita els ultraprocessats!']],
  init(S){const names=['síndria','plàtan','kiwi','cireres','raïm'];S.fruits=[];each(S,(c,x,y)=>{if(c==='F')S.fruits.push({x,y,n:names[S.fruits.length]})});
-  S.haz=[patrol(11,2,11,6,30),patrol(5,6,9,6,28,'glitch',.6),patrol(1,7,1,10,26)];S.secret=false},
+  S.haz=[patrol(11,2,11,6,30,'donut'),patrol(5,6,9,6,28,'magdalena',.6),patrol(1,7,1,10,26,'bollo')];S.secret=false},
  solid(S,x,y,c){if(c==='s')return false},
  enter(S,x,y){const f=S.fruits.find(f=>!f.got&&f.x===x&&f.y===y);
   if(f){f.got=true;jingle([660,880]);const n=S.fruits.filter(f=>f.got).length;toast(f.n.toUpperCase()+'  '+n+'/5');
-   if(n===5)say([['Púa','Cinc fruites, cinc vitamines, un fragment! S\'ha obert un portal al mig del bosc.']],()=>win(S,6,6))}
+   if(n===5)say([['Mizar','Berenar garantit! Gràcies, Alcor! La nutrició infantil està en bones mans.'],['Púa','Fragment recuperat! S’ha obert un portal al mig del bosc.']],()=>win(S,6,6))}
   if(S.map[y][x]==='s'&&!S.secret){S.secret=true;say([['Nota','Camí secret! «Si has trobat això, explores més bé del que jo llegeixo les instruccions.» — M.']])}},
  draw(S,t){each(S,(c,x,y,px,py)=>{R(px,py,T,T,(x+y)%2?'#173d35':'#1a443a');if(hash(x,y)<30)R(px+hash(y,x)%13,py+hash(x+3,y)%13,1,2,'#4f9a5a');
    if(c==='#'||c==='s'){R(px+6,py+10,4,6,'#5b3a29');disc(px+8,py+6,7,hash(x,y)%2?'#1f7a4d':'#2b9160');R(px+3,py+2,4,2,'#57c27a');
@@ -422,8 +428,25 @@ function title(){mode='title';S=null;dlg=null;box.hidden=true;msg=null;clearPane
  const b=[];if(s.complete){b.push(['★ Veure el final',()=>finale()],['Torna a jugar',intro])}else if(i>=0){b.push(['Continua: nivell '+(i+1),()=>card(i)],['Nova partida',intro])}else b.push(['▶ PRÉMER START',intro]);
  panel('',b);updateAct()}
 function intro(){save({});setFrags(0);mode='space';clearPanel();
- say([['TRANSMISSIÓ INTERCEPTADA','Alcor, tenim un problema.\n\nLa cordovesitat ha desaparegut.\n\nRecorda la fruita. 🍉\n\n— Mizar'],
-  ['Alcor','M\'ha arribat aquesta púa de guitarra. Brilla. Vibra. I no és meva... o encara no.'],['Púa','*TWAAANG* Artefacte interdimensional activat. Si us plau, mantingueu els braços dins del portal.']],()=>card(0))}
+ say([['TRANSMISSIÓ INTERCEPTADA','Alcor, tenim un problema.\n\nLa cordovesitat ha desaparegut.\n\nEt necessito per recuperar-la.\n\n— Mizar'],
+  ['Alcor','M’ha arribat aquesta púa de guitarra... Què n’haig de fer? Potser he de tocar algun tema?']],startConcert)}
+let concertElapsed=0,concertStep=-1;
+// Original chiptune metal cue, using the existing optional Web Audio engine.
+const concertLead=[76,79,81,74,0,81,77,83,79,76,0,74,76,81,84,79,77,0,72,76,79,81,77,74,0,83,84,86,81,79,76,74,77,74,79,76,81,0,84,79,77,74,72,76];
+function startConcert(){mode='concert';S=null;msg=null;concertElapsed=0;concertStep=-1;clearPanel();updateAct();if(!soundChosen){sound=true;$('#snd').textContent='♪ sí'};beep(110,.10,'triangle');}
+function concertUpdate(dt){concertElapsed+=dt;const step=Math.floor(concertElapsed/.18);if(step!==concertStep&&step<concertLead.length){concertStep=step;const n=concertLead[step],root=[45,48,41,43,45,46][Math.floor(step/8)%6];const hz=m=>440*Math.pow(2,(m-69)/12);if(n)beep(hz(n),.15,'square');beep(hz(root),.12,'sawtooth');if(step%2===0)beep(hz(root+7),.12,'triangle');if(step%4===0)beep(60,.12,'sine');}
+ if(concertElapsed>=8.25){mode='space';say([['Alcor','Bé... potser no era això. 😅'],['Púa','⚡ ARTEFACTE INTERDIMENSIONAL ACTIVAT ⚡']],()=>card(0));jingle([392,587,784,1046]);}}
+SPR.alcorRock=[...SPR.alcorD.slice(0,10),'...kkkkkkk......','..kkkkwwkkk.....','..kLkkwwkLk.....','..skkkkkkks.....','..s.krrkk.s.....','....kLLkkk......','...kkk.kkk......','...kkk.kkk......','...kkk.kkk......','...kkk.kkk......'];
+function renderConcert(t){const e=concertElapsed;R(0,0,208,208,'#05030b');if(e<.25)return;
+ for(let y=5;y<168;y++){const w=5+y*.35;R(104-w,y,w*2,1,y<70?'#343047':'#49405b')}
+ for(let i=0;i<28;i++){const x=hash(i,8)*2.08,y=hash(8,i)*1.7;R(x,y,1,1,Math.sin(e*11+i)>.3?'#ae85dd':'#28213b')}
+ R(0,169,208,39,'#17101f');R(0,170,208,2,'#593e80');g.globalAlpha=.6;disc(104,168,34,'#827192');g.globalAlpha=1;
+ text('THE GREATEST',104,15,'#ffe66b',2);text('SHOW ON EARTH',104,29,'#ffe66b',2);text('ALCOR LIVE',104,48,'#7ff5ff',1);
+ const bounce=Math.round(Math.abs(Math.sin(e*8))*3);g.save();g.scale(4,4);sprite('alcorRock',18,22-bounce/4);g.restore();
+ const y=135-bounce;R(94,y-10,15,21,'#b52e42');R(89,y-6,20,13,'#e64859');R(97,y-8,8,16,'#ff7785');R(99,y-3,8,3,'#24202c');R(100,y+2,7,3,'#d8dce2');for(let i=0;i<28;i++){R(106+i,y-5-Math.floor(i*.55),4,4,'#744326');R(108+i,y-5-Math.floor(i*.55),1,2,'#ffe6b4')}R(132,y-23,9,5,'#c7c1ce');R(99,y-6+Math.round(Math.sin(e*25)*5),6,4,'#f2c095');R(121,y-16,5,4,'#f2c095');
+ for(let i=0;i<15;i++){const x=7+i*14,h=3+Math.abs(Math.sin(e*12+i))*9;R(x,188-h,7,h,i%2?'#7ff5ff':'#b06bff')}
+ R(24,199,160,2,'#412f51');R(24,199,160*Math.min(1,e/8.25),2,'#ffe66b');if(!sound)text('ACTIVA EL SO',104,59,'#ff9aaa');}
+
 function card(i){mode='space';S=null;const L=LEVELS[i];save({level:L.id});setFrags(Math.min(i,3));$('#name').textContent=L.title;updateAct();
  panel(`<div class="card"><p>${L.sub}</p><h2>${L.title}</h2><p>${L.goal}</p></div>`,[['Entra al portal',()=>start(i)]],true)}
 function start(i){const L=LEVELS[i];mode='play';dlg=null;box.hidden=true;msg=null;clearPanel();for(const k in input)input[k]=0;paintPad();
@@ -437,6 +460,7 @@ function move(axis,v){const p=S.p,n={...p};n[axis]+=v;if(!blocked(n.x,n.y)){p[ax
  const o=axis==='x'?'y':'x',c=Math.floor(p[o]/T)*T+8,d=c-p[o];if(Math.abs(d)>.3){const m={...n};m[o]=c;if(!blocked(m.x,m.y)){const s={...p};s[o]+=Math.sign(d)*Math.min(Math.abs(v),Math.abs(d));if(!blocked(s.x,s.y))p[o]=s[o]}}return false}
 function update(dt){if(msg&&(msg.t-=dt)<0)msg=null;
  if(dlg){if(dlg.n<dlg.full.length){dlg.n=Math.min(dlg.full.length,dlg.n+dt*55);$('#txt').textContent=dlg.full.slice(0,dlg.n|0)}return}
+ if(mode==='concert'){concertUpdate(dt);return}
  if(mode!=='play'||S.choosing)return;
  if(S.freeze>0)S.freeze-=dt;if(S.cool>0)S.cool-=dt;if(S.inv>0)S.inv-=dt;updateAct();
  const dx=input.r-input.l,dy=input.d-input.u,v=66*dt;S.moving=!!(dx||dy);
@@ -446,7 +470,7 @@ function update(dt){if(msg&&(msg.t-=dt)<0)msg=null;
  if(S.freeze<=0){movePatrols(S,dt);if(S.def.update)S.def.update(S,dt)}else if(S.def.id==='castell')S.def.update(S,dt);
  if(dlg)return;
  const tx=S.p.x/T|0,ty=S.p.y/T|0,key=tx+','+ty;if(key!==S.tile){S.tile=key;S.def.enter(S,tx,ty)}
- if(mode==='play'&&!S.won&&S.freeze<=0&&S.inv<=0&&S.haz.some(h=>Math.hypot(h.x-S.p.x,h.y-S.p.y)<9)){S.p={...S.check};S.inv=2;S.tile='';S.haz=S.haz.filter(h=>h.kind!=='shot');beep(90,.35,'sawtooth');toast('INTERFERÈNCIA!')}}
+ if(mode==='play'&&!S.won&&S.freeze<=0&&S.inv<=0&&S.haz.some(h=>Math.hypot(h.x-S.p.x,h.y-S.p.y)<9)){S.p={...S.check};S.inv=2;S.tile='';S.haz=S.haz.filter(h=>h.kind!=='shot');beep(90,.35,'sawtooth');toast(S.def.id==='fruita'?'BRIOIXERIA A LA VISTA!':'INTERFERÈNCIA!')}}
 /* ===== DIBUIX ===== */
 function space(t){R(0,0,208,208,'#0b0824');for(let i=0;i<90;i++){const y=(hash(3,i)*2.08+t*(2+i%3*3))%208;R(hash(i,5)*2.08,y,1,1,i%7?'#8d84c9':'#fff')}
  const a=28+Math.sin(t*3)*2|0;g.globalAlpha=.18;disc(46,52,13,'#ffd166');disc(166,40,10,'#7ff5ff');g.globalAlpha=1;star(46,52,9+(Math.sin(t*4)>0),'#ffd166');star(166,40,6+(Math.cos(t*4)>0),'#7ff5ff');
@@ -455,6 +479,7 @@ function space(t){R(0,0,208,208,'#0b0824');for(let i=0;i<90;i++){const y=(hash(3
 function render(t){
  if(mode==='title'){space(t);text("ALCOR'S",104,8,'#ffe66b',3);text('FIRST QUEST',104,27,'#ff7aa2',2);text('THE LOST CORDOVESITAT',104,152,'#7ff5ff',1);return}
  if(mode==='space'){space(t);return}
+ if(mode==='concert'){renderConcert(t);return}
  if(mode==='end')return drawEnd(t);
  S.def.draw(S,t);drawHaz(S,t);
  if(S.won){portal(S.exit.x*T+8,S.exit.y*T+8,11,t);text('PORTAL',S.exit.x*T+8,S.exit.y*T+22,'#fff')}
@@ -504,7 +529,7 @@ function skip(){const s=load(),i=S?S.i:LEVELS.findIndex(l=>l.id===s.level);if(!(
  dlg=null;box.hidden=true;msg=null;i+1<LEVELS.length?card(i+1):finale()}
 $('#skip').onclick=e=>{const b=e.target;b.blur();clearTimeout(sure);if(b.classList.contains('sure')){b.classList.remove('sure');b.textContent='⏭';skip()}
  else{b.classList.add('sure');b.textContent='Saltar?';sure=setTimeout(()=>{b.classList.remove('sure');b.textContent='⏭'},2500)}};
-$('#snd').onclick=e=>{e.target.blur();sound=!sound;e.target.textContent=sound?'♪ sí':'♪ no';beep(660)};
+$('#snd').onclick=e=>{e.target.blur();soundChosen=true;sound=!sound;e.target.textContent=sound?'♪ sí':'♪ no';beep(660)};
 function fit(){const s=$('#stage'),n=Math.max(120,Math.floor(Math.min(s.clientWidth,s.clientHeight))-4);cv.style.width=cv.style.height=n+'px'}
 new ResizeObserver(fit).observe($('#stage'));
 let last=performance.now();
